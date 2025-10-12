@@ -25,6 +25,7 @@ import com.google.gson.GsonBuilder;
 import com.mongodb.client.MongoCollection;
 import com.mongodb.client.model.Filters;
 import com.mongodb.client.model.Updates;
+import com.mongodb.client.result.InsertOneResult;
 import com.wks.caseengine.db.EngineMongoDataConnection;
 import com.wks.caseengine.repository.DatabaseRecordNotFoundException;
 
@@ -52,8 +53,16 @@ public class FormRepositoryImpl implements FormRepository {
 
 	@Override
 	public String save(final Form form) {
-		return ((BsonObjectId) getCollection().insertOne((new JsonObject(gsonBuilder.create().toJson(form))))
-				.getInsertedId()).getValue().toHexString();
+		InsertOneResult result = getCollection().insertOne(new JsonObject(gsonBuilder.create().toJson(form)));
+
+		if (result != null && result.getInsertedId() != null) {
+			// Mongo generated the _id
+			return ((BsonObjectId) result.getInsertedId()).getValue().toHexString();
+		} else {
+			// _id already existed, so return that instead
+			return "CUSTOM_ID_OR_UNKNOWN";
+
+		}
 	}
 
 	@Override
